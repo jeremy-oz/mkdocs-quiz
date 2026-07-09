@@ -30,6 +30,7 @@ plugins:
       progress_sidebar_position: top  # Position of progress tracker: "top" or "bottom"
       confetti: true                  # Show confetti animation when all quizzes completed
       embed_source: true              # Embed quiz source in HTML for CLI URL fetching
+      report_url: null                # (Experimental) POST quiz submissions to this URL
       language: en                    # Default language for quiz UI
       language_patterns: []           # Auto-detect language based on file paths
       custom_translations: {}         # Custom translation files
@@ -142,6 +143,40 @@ mkdocs-quiz run https://example.com/docs/quiz-page/
 ```
 
 Set to `false` if you don't want quiz source code visible in your HTML output. Note that disabling this will prevent the CLI from running quizzes via URL.
+
+### `report_url`
+
+**Type:** `str` | **Default:** `null`
+
+!!! warning "Experimental"
+
+    This option is experimental and its payload format may change in future releases.
+
+When set, the browser POSTs a JSON event to this URL every time a visitor submits a quiz answer. Reporting is fire-and-forget (via `navigator.sendBeacon` with a `fetch` fallback): it never blocks the quiz UI, and failures are silent. Events are only sent for fresh submissions — restoring saved answers from localStorage on page load does not report anything.
+
+```yaml
+plugins:
+  - mkdocs_quiz:
+      report_url: https://example.com/api/event
+```
+
+Each event has the following shape:
+
+```json
+{
+  "handle": "<localStorage 'edbase-handle', or null>",
+  "source": "mkdocs",
+  "lesson": null,
+  "context": "<page path, e.g. /course/quiz-page/>",
+  "type": "quiz",
+  "question": "<question text, or quiz id>",
+  "answer": "<submitted values, joined with ' | '>",
+  "correct": true,
+  "ts": 1789000000000
+}
+```
+
+When unset (the default), no reporting code runs and no network requests are made.
 
 ### `cli_run`
 
