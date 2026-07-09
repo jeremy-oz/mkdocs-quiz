@@ -111,6 +111,7 @@ class MkDocsQuizPlugin(BasePlugin):
         ("confetti", config_options.Type(bool, default=True)),
         ("progress_sidebar_position", config_options.Type(str, default="top")),
         ("embed_source", config_options.Type(bool, default=True)),
+        ("report_url", config_options.Type((str, type(None)), default=None)),
         # Translation options
         ("language", config_options.Type((str, type(None)), default=None)),
         ("custom_translations", config_options.Type(dict, default={})),
@@ -1196,13 +1197,15 @@ class MkDocsQuizPlugin(BasePlugin):
         # Add configuration object for JavaScript
         show_progress = options.get("show_progress", True)
         progress_sidebar_position = self.config.get("progress_sidebar_position", "top")
+        report_url = json.dumps(self.config.get("report_url"))
         config_script: str = dedent(
             f"""
             <script type="text/javascript">
             window.mkdocsQuizConfig = {{
               confetti: {str(confetti_enabled).lower()},
               showProgress: {str(show_progress).lower()},
-              progressSidebarPosition: "{progress_sidebar_position}"
+              progressSidebarPosition: "{progress_sidebar_position}",
+              reportUrl: {report_url}
             }};
             </script>
         """

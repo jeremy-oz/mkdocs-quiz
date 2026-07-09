@@ -73,6 +73,44 @@
     eventListeners.push({ element, event, handler });
   }
 
+  // Report a fresh quiz submission to the configured report_url (fire-and-forget).
+  // Must only be called from the submit handler — never from state restoration.
+  function reportQuiz(quizId, isCorrect, selectedValues, quizEl) {
+    const reportUrl = window.mkdocsQuizConfig && window.mkdocsQuizConfig.reportUrl;
+    if (!reportUrl) {
+      return;
+    }
+    try {
+      const questionEl = quizEl ? quizEl.querySelector(".quiz-question") : null;
+      const questionText = questionEl ? questionEl.textContent.trim() : "";
+      const body = JSON.stringify({
+        handle: localStorage.getItem("edbase-handle"),
+        source: "mkdocs",
+        lesson: null,
+        context: window.location.pathname,
+        type: "quiz",
+        question: questionText || quizId,
+        answer: selectedValues.join(" | "),
+        correct: isCorrect,
+        ts: Date.now(),
+      });
+      let sent = false;
+      if (navigator.sendBeacon) {
+        sent = navigator.sendBeacon(reportUrl, new Blob([body], { type: "application/json" }));
+      }
+      if (!sent) {
+        fetch(reportUrl, {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: body,
+        }).catch((err) => console.debug("mkdocs-quiz: failed to report submission", err));
+      }
+    } catch (err) {
+      console.debug("mkdocs-quiz: failed to report submission", err);
+    }
+  }
+
   // Global quiz tracker
   const quizTracker = {
     quizzes: {},
@@ -1104,6 +1142,7 @@
         // Update tracker
         if (quizId) {
           quizTracker.markQuiz(quizId, is_correct, selectedValues);
+          reportQuiz(quizId, is_correct, selectedValues, quiz);
         }
       };
       addTrackedEventListener(form, "submit", submitHandler);

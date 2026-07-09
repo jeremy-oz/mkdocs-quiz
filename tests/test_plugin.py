@@ -726,6 +726,46 @@ Question?
     assert "showProgress: false" in html_result
 
 
+def test_report_url_config_injection(
+    plugin: MkDocsQuizPlugin, mock_page: Page, mock_config: MkDocsConfig, mock_files: Files
+) -> None:
+    """Test that report_url is JSON-encoded into the JavaScript config."""
+    plugin.config["report_url"] = "https://example.com/api/event"
+    markdown = """
+<quiz>
+Question?
+- [x] Yes
+</quiz>
+"""
+    result = plugin.on_page_markdown(markdown, mock_page, mock_config)
+    html_result = plugin.on_page_content(
+        result, page=mock_page, config=mock_config, files=mock_files
+    )
+    assert html_result is not None
+
+    assert "mkdocsQuizConfig" in html_result
+    assert 'reportUrl: "https://example.com/api/event"' in html_result
+
+
+def test_report_url_default_null(
+    plugin: MkDocsQuizPlugin, mock_page: Page, mock_config: MkDocsConfig, mock_files: Files
+) -> None:
+    """Test that report_url defaults to null in the JavaScript config."""
+    markdown = """
+<quiz>
+Question?
+- [x] Yes
+</quiz>
+"""
+    result = plugin.on_page_markdown(markdown, mock_page, mock_config)
+    html_result = plugin.on_page_content(
+        result, page=mock_page, config=mock_config, files=mock_files
+    )
+    assert html_result is not None
+
+    assert "reportUrl: null" in html_result
+
+
 def test_auto_number_config(
     plugin: MkDocsQuizPlugin, mock_page: Page, mock_config: MkDocsConfig, mock_files: Files
 ) -> None:

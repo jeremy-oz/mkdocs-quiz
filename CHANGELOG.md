@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- Add experimental `report_url` option: when set, the browser POSTs a JSON event for every fresh quiz submission (fire-and-forget, off by default)
+
 ## **Version 1.6.5** (2026-06-17)
 
 ### Bug Fixes
